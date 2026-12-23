@@ -45,7 +45,7 @@ This library implements the complete RFC 8941 and RFC 9651 specifications with s
 ## Features
 
 - ✅ **Complete RFC 8941 & RFC 9651 Implementation** - All data types and algorithms
-- ✅ **TypeScript Support** - Comprehensive type definitions and type guards
+- ✅ **TypeScript Support** - Type definitions for the whole public API
 - ✅ **Strict Parsing** - Follows RFC's error handling requirements
 - ✅ **Bidirectional Translation** - Parse to JSON and serialize back to strings
 - ✅ **Extended Data Types** - Dates (@) and Display Strings (%) from RFC 9651
@@ -90,7 +90,7 @@ console.log(serialized); // "sugar, tea, rum"
 
 ```typescript
 import * as HTTPFields from "@johnhenry/http-fields";
-import type { List, Dictionary, Item } from "@johnhenry/http-fields/types";
+import type { List, Dictionary, Item } from "@johnhenry/http-fields";
 
 // Parse with type safety
 const list: List = HTTPFields.parse("sugar, tea, rum", "list");
@@ -115,7 +115,7 @@ const displayStr = HTTPFields.displayString("Hello 世界");
 | **Byte Sequence**             | Base64-encoded binary data                                   | `:SGVsbG8=:`       | `{ type: 'binary', value: 'SGVsbG8=', decoded: 'Hello' }` |
 | **Boolean**                   | True or false value                                          | `?1` or `?0`       | `true` or `false`                                         |
 | **Date** (RFC 9651)           | Unix timestamp with @ prefix                                 | `@1672531200`      | `{ type: 'date', value: Date }`                           |
-| **Display String** (RFC 9651) | Unicode string with % prefix                                 | `%"Hello 世界"`    | `{ type: 'displaystring', value: 'Hello 世界' }`          |
+| **Display String** (RFC 9651) | Unicode string with % prefix                                 | `%"Hello %e4%b8%96%e7%95%8c"` | `{ type: 'displaystring', value: 'Hello 世界' }` |
 
 ### Structured Types
 
@@ -419,6 +419,11 @@ const binary = HTTPFields.parse(":SGVsbG8gV29ybGQ=:", "item");
 //   parameters: {}
 // }
 
+// `decoded` is a byte string (one character per byte), not decoded text.
+// For UTF-8 content, decode the bytes yourself:
+const { decoded } = HTTPFields.parse(":w6k=:", "item").value; // "Ã©"
+new TextDecoder().decode(Uint8Array.from(decoded, (c) => c.charCodeAt(0))); // "é"
+
 // Create binary data
 const binaryData = {
   value: HTTPFields.binary(btoa("Hello World")),
@@ -436,10 +441,16 @@ const dateItem = HTTPFields.parse("@1672531200", "item");
 // Result: {
 //   value: {
 //     type: 'date',
-//     value: Date(2023-01-01T00:00:00.000Z)
+//     value: Date(2023-01-01T00:00:00.000Z),
+//     seconds: 1672531200
 //   },
 //   parameters: {}
 // }
+
+// `serialize()` uses `seconds` when it is present, so changing only `value` on
+// a parsed date has no effect. Replace the whole date instead:
+dateItem.value = HTTPFields.date(new Date("2024-01-01"));
+HTTPFields.serialize(dateItem, "item"); // "@1704067200"
 
 // Create and serialize dates
 const expiryData = {
@@ -462,7 +473,7 @@ const serializedDict = HTTPFields.serialize(timingDict, "dictionary");
 
 ```javascript
 // Parse Unicode display strings
-const displayItem = HTTPFields.parse('%"Hello 世界"', "item");
+const displayItem = HTTPFields.parse('%"Hello %e4%b8%96%e7%95%8c"', "item");
 // Result: {
 //   value: {
 //     type: 'displaystring',
@@ -964,7 +975,7 @@ This implementation follows RFC 8941 strictly and passes the community test suit
 This library uses modern JavaScript features:
 
 - ES6 modules
-- Array methods (splice, shift, etc.)
+- Array methods
 - String methods
 - Object methods
 

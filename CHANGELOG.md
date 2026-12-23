@@ -1,5 +1,24 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+
+- `serialize()` now rejects non-ASCII characters in String values, which
+  `parse()` already rejected. This also applies to Cache-Status names and
+  details in `serializeCacheStatus()`.
+- `serialize()` now rejects a Display String whose value is not a string or
+  contains a lone surrogate, instead of writing an empty or altered value.
+- `serializeCacheStatus()` now rejects a non-integer `ttl` or `fwdStatus` and
+  a non-string `detail`.
+- Parsing very large values no longer takes quadratic time.
+- `types.d.ts` now type-checks without `skipLibCheck`. Declarations for things
+  the package never exported at runtime were removed:
+  `StructuredFieldParseError`, `HTTPFieldsSerializeError`, `RFC_VERSION`,
+  `SUPPORTED_TYPES`, the `is*` type guards and `StructuredFieldUtils`.
+- README: the TypeScript import path and the Display String examples were
+  wrong; documented how `date.seconds` and `binary.decoded` behave.
+
 ## [0.1.0] - 2026-09-28
 
 ### Fixed

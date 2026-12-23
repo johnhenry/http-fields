@@ -12,7 +12,7 @@ run as plain ES modules with no build step.
 | [`04-rfc9651.mjs`](./04-rfc9651.mjs) | The RFC 9651 extension types specifically: `date()` parsing/serializing to `@`-prefixed timestamps, and `displayString()` round-tripping Unicode content through `%`-prefixed encoding. |
 | [`05-advanced.mjs`](./05-advanced.mjs) | Structured Field Values used as a general request/response negotiation format in six non-HTTP-header scenarios (PWA feature negotiation, AI model serving params, IoT mesh metadata, CDN optimization, Web3 transaction metadata, ML pipeline orchestration) — proving the data model generalizes past HTTP headers. |
 | [`06-comparison.mjs`](./06-comparison.mjs) | Side-by-side API comparison against [badgateway/structured-headers](https://github.com/badgateway/structured-headers) — parsing, result shapes, data creation, type handling, error handling, and integration patterns. See also [`COMPARISON.md`](../COMPARISON.md) for the narrative version. |
-| [`07-typescript-usage.ts`](./07-typescript-usage.ts) | Typed usage against `types.d.ts` — `List`/`Dictionary`/`Item` type imports and type-guarded access. **Not** part of `npm run examples`: it's TypeScript source with no `ts-node`/`tsx` devDependency wired up to run it directly; read it, or compile it with your own toolchain. |
+| [`07-typescript-usage.ts`](./07-typescript-usage.ts) | Typed usage against `types.d.ts` — `List`/`Dictionary`/`Item` type imports and type-guarded access. **Not** part of `npm run examples`: it's TypeScript source that is type-checked by `npm run typecheck` rather than run. |
 
 ## Running
 

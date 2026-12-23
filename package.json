@@ -30,7 +30,8 @@
     "example:03": "node examples/03-cookies.mjs",
     "example:04": "node examples/04-rfc9651.mjs",
     "example:05": "node examples/05-advanced.mjs",
-    "example:06": "node examples/06-comparison.mjs"
+    "example:06": "node examples/06-comparison.mjs",
+    "typecheck": "tsc -p tsconfig.json"
   },
   "keywords": [
     "http",
@@ -68,5 +69,7 @@
   "engines": {
     "node": ">=26.0.0"
   },
-  "devDependencies": {}
+  "devDependencies": {
+    "typescript": "^5.9.3"
+  }
 }

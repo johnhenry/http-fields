@@ -131,6 +131,14 @@ export const serializeCacheStatus = (entries) => {
     if (entry.fwd !== undefined) {
       parameters.fwd = { type: "token", value: entry.fwd };
     }
+    for (const name of ["fwdStatus", "ttl"]) {
+      if (entry[name] !== undefined && !Number.isInteger(entry[name])) {
+        throw new Error(`Cache-Status ${name} must be an integer`);
+      }
+    }
+    if (entry.detail !== undefined && typeof entry.detail !== "string") {
+      throw new Error("Cache-Status detail must be a string");
+    }
     if (entry.fwdStatus !== undefined) parameters["fwd-status"] = entry.fwdStatus;
     if (entry.ttl !== undefined) parameters.ttl = entry.ttl;
     if (entry.stored === true) parameters.stored = true;

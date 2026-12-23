@@ -28,7 +28,7 @@ export interface DecimalValue {
 export interface BinaryValue {
   type: "binary";
   value: string; // Base64 encoded
-  decoded?: string; // Optional decoded content
+  decoded?: string; // Decoded bytes, one character per byte (not UTF-8 text)
 }
 
 export interface DateValue {
@@ -37,7 +37,7 @@ export interface DateValue {
   /**
    * Exact timestamp in seconds. Always valid, even when the timestamp is
    * outside the range a JavaScript Date can represent (value is then an
-   * Invalid Date).
+   * Invalid Date). When present, serialize() uses it instead of `value`.
    */
   seconds?: number;
 }
@@ -176,7 +176,7 @@ export type ItemParameters<T extends Item> = T["parameters"];
  */
 export type TypedItem<
   V extends BareItemValue | InnerList,
-  P extends Parameters = Parameters
+  P extends Partial<Record<keyof P, BareItemValue>> = Parameters
 > = {
   value: V;
   parameters: P;
@@ -203,17 +203,17 @@ export namespace TypedHTTPFields {
   export type DisplayStringItem = TypedItem<DisplayStringValue>;
 
   // Common parameter patterns
-  export interface QualityParameters {
+  export type QualityParameters = {
     q?: number;
-  }
+  };
 
-  export interface CharsetParameters {
+  export type CharsetParameters = {
     charset?: string;
-  }
+  };
 
-  export interface VersionParameters {
+  export type VersionParameters = {
     version?: number | string;
-  }
+  };
 
   // Typed items with common parameters
   export type AcceptItem = TypedItem<TokenValue, QualityParameters>;
@@ -224,181 +224,19 @@ export namespace TypedHTTPFields {
   >;
 
   // Common dictionary patterns
-  export interface CacheControlDictionary extends TypedDictionary {
+  export type CacheControlDictionary = TypedDictionary & {
     "max-age"?: IntegerItem;
     private?: BooleanItem;
     public?: BooleanItem;
     "must-revalidate"?: BooleanItem;
     "no-cache"?: BooleanItem;
     "no-store"?: BooleanItem;
-  }
+  };
 
-  export interface SecurityPolicyDictionary extends TypedDictionary {
+  export type SecurityPolicyDictionary = TypedDictionary & {
     "default-src"?: TypedItem<InnerList>;
     "script-src"?: TypedItem<InnerList>;
     "style-src"?: TypedItem<InnerList>;
     "img-src"?: TypedItem<InnerList>;
-  }
-}
-
-// Error types
-export class StructuredFieldParseError extends Error {
-  constructor(message: string) {
-    super(message);
-    this.name = "StructuredFieldParseError";
-  }
-}
-
-export class HTTPFieldsSerializeError extends Error {
-  constructor(message: string) {
-    super(message);
-    this.name = "HTTPFieldsSerializeError";
-  }
-}
-
-// Constants
-export const RFC_VERSION = "9651" as const;
-export const SUPPORTED_TYPES = ["list", "dictionary", "item"] as const;
-
-// Validation helpers (type guards)
-export function isTokenValue(value: any): value is TokenValue {
-  return (
-    typeof value === "object" &&
-    value !== null &&
-    value.type === "token" &&
-    typeof value.value === "string"
-  );
-}
-
-export function isBinaryValue(value: any): value is BinaryValue {
-  return (
-    typeof value === "object" &&
-    value !== null &&
-    value.type === "binary" &&
-    typeof value.value === "string"
-  );
-}
-
-export function isDateValue(value: any): value is DateValue {
-  return (
-    typeof value === "object" &&
-    value !== null &&
-    value.type === "date" &&
-    value.value instanceof Date
-  );
-}
-
-export function isDisplayStringValue(value: any): value is DisplayStringValue {
-  return (
-    typeof value === "object" &&
-    value !== null &&
-    value.type === "displaystring" &&
-    typeof value.value === "string"
-  );
-}
-
-export function isItem(value: any): value is Item {
-  return (
-    typeof value === "object" &&
-    value !== null &&
-    "value" in value &&
-    "parameters" in value
-  );
-}
-
-export function isList(value: any): value is List {
-  return Array.isArray(value) && value.every(isItem);
-}
-
-export function isDictionary(value: any): value is Dictionary {
-  return (
-    typeof value === "object" &&
-    value !== null &&
-    !Array.isArray(value) &&
-    Object.values(value).every(isItem)
-  );
-}
-
-// Utility functions for working with structured fields
-export namespace StructuredFieldUtils {
-  /**
-   * Create a simple item without parameters
-   */
-  export function createItem<T extends BareItemValue | InnerList>(
-    value: T
-  ): TypedItem<T> {
-    return { value, parameters: {} };
-  }
-
-  /**
-   * Create an item with parameters
-   */
-  export function createItemWithParams<
-    T extends BareItemValue | InnerList,
-    P extends Parameters
-  >(value: T, parameters: P): TypedItem<T, P> {
-    return { value, parameters };
-  }
-
-  /**
-   * Extract a parameter value with type safety
-   */
-  export function getParameter<T extends BareItemValue>(
-    item: Item,
-    key: string
-  ): T | undefined {
-    return item.parameters[key] as T | undefined;
-  }
-
-  /**
-   * Check if a dictionary has a specific key
-   */
-  export function hasDictionaryKey(dict: Dictionary, key: string): boolean {
-    return key in dict;
-  }
-
-  /**
-   * Get a dictionary value with type safety
-   */
-  export function getDictionaryValue<T extends Item>(
-    dict: Dictionary,
-    key: string
-  ): T | undefined {
-    return dict[key] as T | undefined;
-  }
-
-  /**
-   * Create a cache-control dictionary
-   */
-  export function createCacheControl(options: {
-    maxAge?: number;
-    private?: boolean;
-    public?: boolean;
-    mustRevalidate?: boolean;
-    noCache?: boolean;
-    noStore?: boolean;
-  }): TypedHTTPFields.CacheControlDictionary {
-    const result: TypedHTTPFields.CacheControlDictionary = {};
-
-    if (options.maxAge !== undefined) {
-      result["max-age"] = createItem(options.maxAge);
-    }
-    if (options.private) {
-      result["private"] = createItem(true);
-    }
-    if (options.public) {
-      result["public"] = createItem(true);
-    }
-    if (options.mustRevalidate) {
-      result["must-revalidate"] = createItem(true);
-    }
-    if (options.noCache) {
-      result["no-cache"] = createItem(true);
-    }
-    if (options.noStore) {
-      result["no-store"] = createItem(true);
-    }
-
-    return result;
-  }
+  };
 }

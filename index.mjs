@@ -36,21 +36,46 @@ const isTchar = (char) => {
   return "!#$%&'*+-.^_`|~".includes(char) || isAlpha(char) || isDigit(char);
 };
 
+// Read cursor over the input's characters. Array#shift() on a large array is
+// O(n), so consuming the input that way made parsing quadratic.
+class Cursor {
+  constructor(string) {
+    this.chars = Array.from(string);
+    this.pos = 0;
+  }
+  get length() {
+    return this.chars.length - this.pos;
+  }
+  // The two characters of lookahead the parsers use
+  get 0() {
+    return this.chars[this.pos];
+  }
+  get 1() {
+    return this.chars[this.pos + 1];
+  }
+  shift() {
+    return this.chars[this.pos++];
+  }
+  rest() {
+    return this.chars.slice(this.pos).join("");
+  }
+}
+
 const skipOWS = (input) => {
   while (input.length > 0 && (input[0] === " " || input[0] === "\t")) {
-    input.splice(0, 1);
+    input.shift();
   }
 };
 
 const skipSP = (input) => {
   while (input.length > 0 && input[0] === " ") {
-    input.splice(0, 1);
+    input.shift();
   }
 };
 
 // Parser functions
 const parseList = (inputString) => {
-  const input = Array.from(inputString);
+  const input = new Cursor(inputString);
   const members = [];
 
   skipOWS(input);
@@ -127,7 +152,7 @@ const parseInnerList = (input) => {
 };
 
 const parseDictionary = (inputString) => {
-  const input = Array.from(inputString);
+  const input = new Cursor(inputString);
   const dict = {};
 
   // Only skip spaces at the beginning, not tabs (keys cannot start with tabs)
@@ -653,14 +678,16 @@ const serializeBareItem = (item) => {
       return serializeDecimal(item);
     }
   } else if (typeof item === "string") {
-    // Validate string doesn't contain control characters that aren't properly escapable
+    // Validate string doesn't contain characters the parser would reject
     for (let i = 0; i < item.length; i++) {
       const char = item[i];
       const code = char.charCodeAt(0);
-      // All control characters (0x00-0x1F and 0x7F) should fail serialization
-      if (code < 0x20 || code === 0x7f) {
+      // RFC 8941 §4.1.6: only printable ASCII can be serialized
+      if (!isAsciiPrintable(char)) {
         throw new Error(
-          `String contains invalid control character: 0x${code
+          `String contains invalid ${
+            code < 0x20 || code === 0x7f ? "control" : "non-ASCII"
+          } character: 0x${code
             .toString(16)
             .padStart(2, "0")}`
         );
@@ -719,6 +746,14 @@ const serializeBareItem = (item) => {
     }
     return `@${timestamp}`;
   } else if (item && item.type === "displaystring") {
+    // RFC 9651 §4.1.11: the value must be a sequence of Unicode code points.
+    // TextEncoder would silently replace a lone surrogate with U+FFFD.
+    if (typeof item.value !== "string") {
+      throw new Error("Display string value must be a string");
+    }
+    if (/\p{Surrogate}/u.test(item.value)) {
+      throw new Error("Display string value contains a lone surrogate");
+    }
     // Encode as UTF-8 and percent-encode special characters
     const encoder = new TextEncoder();
     const bytes = encoder.encode(item.value);
@@ -773,12 +808,12 @@ export const parse = (fieldValue, fieldType) => {
     case "dictionary":
       return parseDictionary(fieldValue);
     case "item":
-      const input = Array.from(fieldValue);
+      const input = new Cursor(fieldValue);
       skipSP(input); // Skip leading spaces (not tabs for items)
       const [value, params] = parseItem(input);
       skipSP(input); // Skip trailing spaces (not tabs for items)
       if (input.length > 0) {
-        throw new Error(`Unexpected characters at end: ${input.join("")}`);
+        throw new Error(`Unexpected characters at end: ${input.rest()}`);
       }
       return { value, parameters: params };
     default:
