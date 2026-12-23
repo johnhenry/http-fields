@@ -17,16 +17,16 @@ it that way; `dependencies` should stay empty.
    subset while iterating; `node --test test/test.mjs -n "<pattern>"` runs
    one test by name.
 2. `npm run examples` — six of the seven `examples/` scripts run as a smoke
-   test (the seventh, `07-typescript-usage.ts`, is read-only; see
-   `examples/README.md`).
+   test (the seventh, `07-typescript-usage.ts`, is type-checked, not run, by
+   `npm run typecheck`; see `examples/README.md`).
 3. A genuinely fresh clone:
    `git clone . /tmp/http-fields-verifyN && cd $_ && npm ci && npm test`.
    This is the only way to catch a `files` entry in `package.json` that
    doesn't actually ship what `exports` promises.
 4. Commit, push, close the issue with a comment naming the commit SHA.
 
-CI (`.github/workflows/test.yml`) runs the full `npm test`; match it locally
-before pushing.
+CI (`.github/workflows/test.yml`) runs `npm run typecheck` and the full
+`npm test`; match it locally before pushing.
 
 ## Repo-specific gotchas
 
@@ -36,7 +36,7 @@ before pushing.
   this library exists to implement correctly. See the README's
   [Honest limitations](README.md#honest-limitations) section.
 - **The core module (`index.mjs`) uses a revealing-module pattern**: parser
-  functions consume a character array by shifting elements as they process,
+  functions consume a `Cursor` over the input by shifting characters as they process,
   and every data type has one paired parser + one serializer, both pure
   with no global state. Keep that pairing when adding a new type — RFC 9651
   added `date()`/`displaystring()` wrapper objects this way, alongside

@@ -2,7 +2,7 @@
 // Note: This file demonstrates type usage but isn't runnable directly
 // To use in a real project, compile with TypeScript
 
-import * as HTTPFields from "../index.mjs";
+import * as HTTPFields from "@johnhenry/http-fields";
 import type {
   Item,
   List,
@@ -14,23 +14,25 @@ import type {
   DisplayStringValue,
   Parameters,
   InnerList,
-} from "../types";
-import {
-  isTokenValue,
-  isBinaryValue,
-  isDateValue,
-  isDisplayStringValue,
-} from "../types";
+} from "@johnhenry/http-fields";
+
+// The package exports no runtime type guards; narrow on `type` instead
+function isTypedValue<T extends TokenValue | BinaryValue | DateValue | DisplayStringValue>(
+  value: BareItemValue | InnerList,
+  type: T["type"]
+): value is T {
+  return typeof value === "object" && "type" in value && value.type === type;
+}
 
 // Type guards demonstration
 function processValue(item: BareItemValue): void {
-  if (isTokenValue(item)) {
+  if (isTypedValue<TokenValue>(item, "token")) {
     console.log(`Token value: ${item.value}`);
-  } else if (isBinaryValue(item)) {
+  } else if (isTypedValue<BinaryValue>(item, "binary")) {
     console.log(`Binary base64: ${item.value}`);
-  } else if (isDateValue(item)) {
+  } else if (isTypedValue<DateValue>(item, "date")) {
     console.log(`Date: ${item.value.toISOString()}`);
-  } else if (isDisplayStringValue(item)) {
+  } else if (isTypedValue<DisplayStringValue>(item, "displaystring")) {
     console.log(`Display string: ${item.value}`);
   } else if (typeof item === "number") {
     console.log(`Number: ${item}`);
@@ -146,7 +148,7 @@ function parseStructuredHeader(
 // Example usage with proper typing
 const acceptHeader = parseStructuredHeader(headers["Accept"], "list");
 acceptHeader.forEach((item) => {
-  if (isTokenValue(item.value)) {
+  if (isTypedValue<TokenValue>(item.value, "token")) {
     console.log(
       `Media type: ${item.value.value}, Quality: ${item.parameters.q || 1}`
     );
