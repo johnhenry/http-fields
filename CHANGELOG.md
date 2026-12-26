@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [0.2.0] - 2026-12-26
 
 ### Fixed
 
@@ -18,6 +18,16 @@
   `SUPPORTED_TYPES`, the `is*` type guards and `StructuredFieldUtils`.
 - README: the TypeScript import path and the Display String examples were
   wrong; documented how `date.seconds` and `binary.decoded` behave.
+
+### Upgrading
+
+- `^0.1.x` doesn't reach `0.2.0`; change the range.
+- `serialize()` and `serializeCacheStatus()` now throw for values that they
+  wrote wrongly before: non-ASCII text in a String (use a Display String), a
+  Display String that is not a string or has a lone surrogate, a `ttl` or
+  `fwdStatus` that is not an integer, and a `detail` that is not a string.
+- TypeScript: imports of the removed declarations no longer compile. They were
+  `undefined` at runtime, so code that used them did not work.
 
 ## [0.1.0] - 2026-09-28
 
